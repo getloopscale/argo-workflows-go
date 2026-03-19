@@ -2,9 +2,14 @@ package forge
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/getloopscale/loop-runtime/forge/expr"
 	"github.com/getloopscale/loop-runtime/forge/model"
+	"github.com/getloopscale/loop-runtime/forge/serialize"
 	"sigs.k8s.io/yaml"
 )
 
@@ -405,4 +410,386 @@ func TestNewConfigDoesNotAffectGlobal(t *testing.T) {
 
 func strPtr(s string) *string {
 	return &s
+}
+
+// --- Golden tests (consolidated from golden_test.go) ---
+
+func TestGoldenSimpleContainer(t *testing.T) {
+	w := &Workflow{
+		GenerateName: "hello-",
+		Entrypoint:   "main",
+		Templates: []Templatable{
+			&Container{
+				Name:    "main",
+				Image:   "alpine:3.18",
+				Command: []string{"echo"},
+				Args:    []string{"hello world"},
+			},
+		},
+	}
+	yamlOut, err := w.ToYAML()
+	if err != nil {
+		t.Fatal(err)
+	}
+	goldenTest(t, "simple_container", yamlOut)
+}
+
+func TestGoldenDiamondDAG(t *testing.T) {
+	echoTpl := &Container{
+		Name:    "echo",
+		Image:   "alpine:3.18",
+		Command: []string{"echo"},
+		Args:    []string{expr.InputParam("msg")},
+		Inputs:  []Parameter{{Name: "msg"}},
+	}
+
+	dag := &DAG{Name: "diamond"}
+	A := &Task{Name: "A", Template: "echo", Arguments: []Parameter{{Name: "msg", Value: ptrStr("Task A")}}}
+	B := &Task{Name: "B", Template: "echo", Arguments: []Parameter{{Name: "msg", Value: ptrStr("Task B")}}}
+	C := &Task{Name: "C", Template: "echo", Arguments: []Parameter{{Name: "msg", Value: ptrStr("Task C")}}}
+	D := &Task{Name: "D", Template: "echo", Arguments: []Parameter{{Name: "msg", Value: ptrStr("Task D")}}}
+
+	A.Then(B)
+	A.Then(C)
+	B.Then(D)
+	C.Then(D)
+	_ = dag.AddTasks(A, B, C, D)
+
+	w := &Workflow{
+		GenerateName: "diamond-",
+		Namespace:    "argo",
+		Entrypoint:   "diamond",
+		Templates:    []Templatable{echoTpl, dag},
+	}
+
+	yamlOut, err := w.ToYAML()
+	if err != nil {
+		t.Fatal(err)
+	}
+	goldenTest(t, "diamond_dag", yamlOut)
+}
+
+func TestGoldenScriptWorkflow(t *testing.T) {
+	w := &Workflow{
+		GenerateName: "script-",
+		Entrypoint:   "main",
+		Templates: []Templatable{
+			&Script{
+				Name:    "main",
+				Image:   "python:3.11-alpine",
+				Command: []string{"python"},
+				Source:  "print('hello from script')",
+			},
+		},
+	}
+	yamlOut, err := w.ToYAML()
+	if err != nil {
+		t.Fatal(err)
+	}
+	goldenTest(t, "script_workflow", yamlOut)
+}
+
+func TestGoldenStepsWorkflow(t *testing.T) {
+	steps := &Steps{Name: "pipeline"}
+	_ = steps.AddSequentialStep(&Step{Name: "build", Template: "build-tpl"})
+	_ = steps.AddSequentialStep(&Step{Name: "test", Template: "test-tpl"})
+	_ = steps.AddParallelGroup(
+		&Step{Name: "deploy-a", Template: "deploy-tpl"},
+		&Step{Name: "deploy-b", Template: "deploy-tpl"},
+	)
+
+	w := &Workflow{
+		Name:       "steps-example",
+		Entrypoint: "pipeline",
+		Templates: []Templatable{
+			steps,
+			&Container{Name: "build-tpl", Image: "golang:1.22"},
+			&Container{Name: "test-tpl", Image: "golang:1.22"},
+			&Container{Name: "deploy-tpl", Image: "alpine:3.18"},
+		},
+	}
+	yamlOut, err := w.ToYAML()
+	if err != nil {
+		t.Fatal(err)
+	}
+	goldenTest(t, "steps_workflow", yamlOut)
+}
+
+func TestGoldenWorkflowTemplate(t *testing.T) {
+	wt := &WorkflowTemplate{
+		Name:       "shared-build",
+		Namespace:  "default",
+		Entrypoint: "build",
+		Templates: []Templatable{
+			&Container{
+				Name:    "build",
+				Image:   "golang:1.22",
+				Command: []string{"go", "build", "./..."},
+			},
+		},
+	}
+	yamlOut, err := wt.ToYAML()
+	if err != nil {
+		t.Fatal(err)
+	}
+	goldenTest(t, "workflow_template", yamlOut)
+}
+
+func TestGoldenCronWorkflow(t *testing.T) {
+	cw := &CronWorkflow{
+		Name:       "nightly-build",
+		Namespace:  "ci",
+		Schedule:   "0 2 * * *",
+		Timezone:   "America/Sao_Paulo",
+		Entrypoint: "build",
+		Templates: []Templatable{
+			&Container{
+				Name:    "build",
+				Image:   "golang:1.22",
+				Command: []string{"make", "build"},
+			},
+		},
+	}
+	yamlOut, err := cw.ToYAML()
+	if err != nil {
+		t.Fatal(err)
+	}
+	goldenTest(t, "cron_workflow", yamlOut)
+}
+
+// --- Round-trip example tests (consolidated from roundtrip_examples_test.go) ---
+
+// TestRoundTripAllExamples verifies that every Hera-generated YAML example can be
+// parsed into a model and re-serialized without data loss.
+// This proves the forge model types can represent ALL Argo Workflow examples programmatically.
+func TestRoundTripAllExamples(t *testing.T) {
+	heraDir := "hera/examples/workflows/upstream"
+
+	entries, err := os.ReadDir(heraDir)
+	if err != nil {
+		t.Fatalf("read hera examples dir: %v", err)
+	}
+
+	var tested int
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".yaml") {
+			continue
+		}
+		// Skip upstream YAML files (they're the original Argo examples, not Hera-generated)
+		if strings.HasSuffix(entry.Name(), ".upstream.yaml") {
+			continue
+		}
+
+		name := strings.TrimSuffix(entry.Name(), ".yaml")
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(heraDir, entry.Name())
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("read %s: %v", path, err)
+			}
+			yamlStr := string(data)
+
+			// Determine kind
+			kind := detectKind(yamlStr)
+
+			switch kind {
+			case "Workflow":
+				roundTripWorkflow(t, name, yamlStr)
+			case "WorkflowTemplate", "ClusterWorkflowTemplate":
+				roundTripWorkflowTemplate(t, name, yamlStr)
+			case "CronWorkflow":
+				roundTripCronWorkflow(t, name, yamlStr)
+			default:
+				t.Skipf("unknown kind %q in %s", kind, name)
+			}
+		})
+		tested++
+	}
+
+	if tested == 0 {
+		t.Fatal("no examples found")
+	}
+	t.Logf("Round-trip tested %d examples", tested)
+}
+
+func TestRoundTripTestdataExamples(t *testing.T) {
+	examplesDir := "testdata/examples"
+
+	var tested int
+	err := filepath.Walk(examplesDir, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() || !strings.HasSuffix(info.Name(), ".yaml") {
+			return nil
+		}
+
+		// Get relative name for test identification
+		relPath, _ := filepath.Rel(examplesDir, path)
+		name := strings.TrimSuffix(relPath, ".yaml")
+
+		t.Run(name, func(t *testing.T) {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("read %s: %v", path, err)
+			}
+			yamlStr := string(data)
+
+			kind := detectKind(yamlStr)
+
+			switch kind {
+			case "Workflow":
+				roundTripWorkflow(t, name, yamlStr)
+			case "WorkflowTemplate", "ClusterWorkflowTemplate":
+				roundTripWorkflowTemplate(t, name, yamlStr)
+			case "CronWorkflow":
+				roundTripCronWorkflow(t, name, yamlStr)
+			default:
+				t.Skipf("unknown kind %q in %s", kind, name)
+			}
+		})
+		tested++
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk testdata/examples: %v", err)
+	}
+
+	if tested == 0 {
+		t.Fatal("no examples found in testdata/examples/")
+	}
+	t.Logf("Round-trip tested %d testdata examples", tested)
+}
+
+// TestRoundTripWorkflowBuilder verifies that workflows built programmatically
+// produce valid models that round-trip cleanly.
+func TestRoundTripWorkflowBuilder(t *testing.T) {
+	builders := map[string]func() (*Workflow, error){
+		"hello-world": func() (*Workflow, error) { return buildHelloWorld(), nil },
+		"steps":       func() (*Workflow, error) { return buildSteps(), nil },
+		"dag-diamond": func() (*Workflow, error) { return buildDagDiamond(), nil },
+	}
+
+	for name, builder := range builders {
+		t.Run(name, func(t *testing.T) {
+			w, err := builder()
+			if err != nil {
+				t.Fatalf("build %s: %v", name, err)
+			}
+
+			// Build to model
+			m, err := w.Build()
+			if err != nil {
+				t.Fatalf("build model %s: %v", name, err)
+			}
+
+			// Serialize
+			yaml1, err := serialize.WorkflowToYAML(m)
+			if err != nil {
+				t.Fatalf("serialize %s: %v", name, err)
+			}
+
+			// Parse back
+			m2, err := serialize.WorkflowFromYAML(yaml1)
+			if err != nil {
+				t.Fatalf("parse back %s: %v", name, err)
+			}
+
+			// Re-serialize
+			yaml2, err := serialize.WorkflowToYAML(m2)
+			if err != nil {
+				t.Fatalf("re-serialize %s: %v", name, err)
+			}
+
+			// Should be identical
+			if yaml1 != yaml2 {
+				t.Errorf("round-trip not stable for %s", name)
+			}
+		})
+	}
+}
+
+// Ensure CronWorkflowFromYAML exists
+func init() {
+	// Verify serialize package has the necessary functions
+	_ = serialize.WorkflowFromYAML
+	_ = serialize.WorkflowToYAML
+	_ = serialize.WorkflowTemplateFromYAML
+	_ = serialize.WorkflowTemplateToYAML
+	_ = serialize.CronWorkflowFromYAML
+	_ = serialize.CronWorkflowToYAML
+}
+
+// Additional test to verify we can programmatically create a workflow using model types
+// directly for any feature.
+func TestModelDirectConstruction(t *testing.T) {
+	// Build a workflow with synchronization, hooks, memoize, etc.
+	m := model.WorkflowModel{
+		APIVersion: DefaultAPIVersion,
+		Kind:       "Workflow",
+		Metadata:   model.WorkflowMetadata{GenerateName: "feature-rich-"},
+		Spec: model.WorkflowSpec{
+			Entrypoint: "main",
+			Synchronization: &model.SynchronizationModel{
+				Mutex: &model.MutexModel{Name: "test-mutex"},
+			},
+			Hooks: map[string]model.LifecycleHook{
+				"exit": {Template: "exit-handler"},
+			},
+			PodSpecPatch: `{"containers":[{"name":"main","resources":{"limits":{"cpu":"1"}}}]}`,
+			Templates: []model.TemplateModel{
+				{
+					Name: "main",
+					Container: &model.ContainerModel{
+						Image:   "alpine:3.18",
+						Command: []string{"echo", "hello"},
+					},
+					Memoize: &model.MemoizeModel{
+						Key:    "{{inputs.parameters.msg}}",
+						MaxAge: "1h",
+						Cache: &model.CacheModel{
+							ConfigMap: &model.ConfigMapKeyRef{
+								Name: "my-cache",
+								Key:  "data",
+							},
+						},
+					},
+					Daemon: ptrBool(true),
+					Synchronization: &model.SynchronizationModel{
+						Semaphore: &model.SemaphoreModel{
+							ConfigMapKeyRef: &model.ConfigMapKeyRef{
+								Name: "semaphore-config",
+								Key:  "workflow",
+							},
+						},
+					},
+				},
+				{
+					Name: "exit-handler",
+					Container: &model.ContainerModel{
+						Image:   "alpine:3.18",
+						Command: []string{"echo", "done"},
+					},
+				},
+			},
+		},
+	}
+
+	yamlStr, err := serialize.WorkflowToYAML(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify key features are in the YAML
+	checks := []string{
+		"synchronization:", "mutex:", "test-mutex",
+		"hooks:", "exit:", "exit-handler",
+		"podSpecPatch:", "memoize:", "daemon:",
+		"semaphore:", "configMapKeyRef:",
+	}
+	for _, check := range checks {
+		if !strings.Contains(yamlStr, check) {
+			t.Errorf("YAML missing %q", check)
+		}
+	}
 }
