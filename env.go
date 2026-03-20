@@ -1,6 +1,6 @@
 package forge
 
-import "github.com/getloopscale/loop-runtime/forge/model"
+import "github.com/getloopscale/forge/model"
 
 // EnvBuilder is the interface for types that build EnvVarModel.
 type EnvBuilder interface {

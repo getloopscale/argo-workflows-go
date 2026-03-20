@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getloopscale/loop-runtime/forge/client"
-	"github.com/getloopscale/loop-runtime/forge/expr"
+	"github.com/getloopscale/forge/client"
+	"github.com/getloopscale/forge/expr"
 )
 
 // --- File I/O tests (consolidated from file_io_test.go) ---

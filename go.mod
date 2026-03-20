@@ -1,4 +1,4 @@
-module github.com/getloopscale/loop-runtime/forge
+module github.com/getloopscale/forge
 
 go 1.25.0
 

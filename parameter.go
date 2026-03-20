@@ -3,7 +3,7 @@ package forge
 import (
 	"fmt"
 
-	"github.com/getloopscale/loop-runtime/forge/model"
+	"github.com/getloopscale/forge/model"
 )
 
 // Parameter represents a workflow parameter with name, value, default, and enum.

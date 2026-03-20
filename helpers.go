@@ -3,10 +3,10 @@ package forge
 import (
 	"fmt"
 
-	"github.com/getloopscale/loop-runtime/forge/config"
-	"github.com/getloopscale/loop-runtime/forge/model"
-	"github.com/getloopscale/loop-runtime/forge/serialize"
-	"github.com/getloopscale/loop-runtime/forge/validate"
+	"github.com/getloopscale/forge/config"
+	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/forge/serialize"
+	"github.com/getloopscale/forge/validate"
 )
 
 // --- Build helpers ---

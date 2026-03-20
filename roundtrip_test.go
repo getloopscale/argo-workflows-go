@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getloopscale/loop-runtime/forge/expr"
-	"github.com/getloopscale/loop-runtime/forge/model"
-	"github.com/getloopscale/loop-runtime/forge/serialize"
+	"github.com/getloopscale/forge/expr"
+	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/forge/serialize"
 	"sigs.k8s.io/yaml"
 )
 

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getloopscale/loop-runtime/forge/client"
-	"github.com/getloopscale/loop-runtime/forge/model"
+	"github.com/getloopscale/forge/client"
+	"github.com/getloopscale/forge/model"
 )
 
 // mockHTTPClient is a mock HTTP client for testing.
