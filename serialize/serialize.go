@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/getloopscale/loop-runtime/forge/model"
+	"github.com/getloopscale/forge/model"
 	"sigs.k8s.io/yaml"
 )
 

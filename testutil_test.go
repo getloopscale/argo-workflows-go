@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getloopscale/loop-runtime/forge/serialize"
+	"github.com/getloopscale/forge/serialize"
 	yamlconv "sigs.k8s.io/yaml"
 )
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getloopscale/loop-runtime/forge/model"
+	"github.com/getloopscale/forge/model"
 )
 
 // HTTPClient is an interface for HTTP requests (allows mocking).

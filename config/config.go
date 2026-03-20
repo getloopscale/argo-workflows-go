@@ -5,7 +5,7 @@ package config
 import (
 	"sync"
 
-	"github.com/getloopscale/loop-runtime/forge/model"
+	"github.com/getloopscale/forge/model"
 )
 
 // PreBuildHook is a function that transforms a TemplateModel before submission.

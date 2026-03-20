@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getloopscale/loop-runtime/forge/model"
+	"github.com/getloopscale/forge/model"
 )
 
 func TestWorkflowNameValidation(t *testing.T) {
