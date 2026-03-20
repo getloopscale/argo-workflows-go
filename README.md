@@ -1,13 +1,36 @@
-# Forge
+<p align="center">
+  <strong>Forge</strong><br>
+  <em>Build Argo Workflows in Go. No YAML required.</em>
+</p>
 
-Go SDK for building and managing [Argo Workflows](https://argoproj.github.io/workflows/) programmatically. Type-safe, builder-style API — no YAML by hand.
+<p align="center">
+  <a href="https://github.com/getloopscale/forge/actions/workflows/ci.yml"><img src="https://github.com/getloopscale/forge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://pkg.go.dev/github.com/getloopscale/forge"><img src="https://pkg.go.dev/badge/github.com/getloopscale/forge.svg" alt="Go Reference"></a>
+  <a href="https://goreportcard.com/report/github.com/getloopscale/forge"><img src="https://goreportcard.com/badge/github.com/getloopscale/forge" alt="Go Report Card"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://github.com/getloopscale/forge/releases"><img src="https://img.shields.io/github/v/release/getloopscale/forge?include_prereleases&sort=semver" alt="Release"></a>
+</p>
 
-Forge is the Go equivalent of [Hera](https://github.com/argoproj-labs/hera) (Python SDK for Argo Workflows).
+---
 
-## Installation
+Forge is a **type-safe Go SDK** for building [Argo Workflows](https://argoproj.github.io/workflows/) programmatically — the Go equivalent of [Hera](https://github.com/argoproj-labs/hera) (Python).
+
+Define workflows as Go structs, get compile-time safety, and let Forge handle the YAML serialization. All **198 upstream Argo Workflows examples** round-trip through Forge models.
+
+## Why Forge?
+
+| Without Forge | With Forge |
+|---|---|
+| Hand-write YAML, pray for valid indentation | Type-safe Go structs with compile-time checks |
+| Copy-paste templates between files | Compose and reuse templates as Go values |
+| String-based parameter references | Expression builder with autocomplete |
+| Discover errors at submit time | Catch mistakes before `kubectl apply` |
+| No programmatic workflow generation | Generate workflows dynamically from code |
+
+## Install
 
 ```bash
-go get github.com/getloopscale/loop-runtime/forge
+go get github.com/getloopscale/forge
 ```
 
 Requires **Go 1.25+**.
@@ -21,7 +44,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/getloopscale/loop-runtime/forge"
+    forge "github.com/getloopscale/forge"
 )
 
 func main() {
@@ -65,6 +88,117 @@ spec:
           - hello world
 ```
 
+## Examples
+
+### Diamond DAG
+
+Build complex dependency graphs with a fluent API:
+
+```go
+echoTpl := &forge.Container{
+    Name:    "echo",
+    Image:   "alpine:3.18",
+    Command: []string{"echo"},
+    Args:    []string{forge.InputParam("msg")},
+    Inputs:  []forge.Parameter{{Name: "msg"}},
+}
+
+dag := &forge.DAG{Name: "diamond"}
+
+A := &forge.Task{Name: "A", Template: "echo", Arguments: []forge.Parameter{{Name: "msg", Value: ptr("Task A")}}}
+B := &forge.Task{Name: "B", Template: "echo", Arguments: []forge.Parameter{{Name: "msg", Value: ptr("Task B")}}}
+C := &forge.Task{Name: "C", Template: "echo", Arguments: []forge.Parameter{{Name: "msg", Value: ptr("Task C")}}}
+D := &forge.Task{Name: "D", Template: "echo", Arguments: []forge.Parameter{{Name: "msg", Value: ptr("Task D")}}}
+
+A.Then(B)   // A → B
+A.Then(C)   // A → C
+B.Then(D)   // B → D
+C.Then(D)   // C → D
+dag.AddTasks(A, B, C, D)
+
+w := &forge.Workflow{
+    GenerateName: "diamond-",
+    Entrypoint:   "diamond",
+    Templates:    []forge.Templatable{echoTpl, dag},
+}
+```
+
+```
+     A
+    / \
+   B   C
+    \ /
+     D
+```
+
+### Conditional Logic (Coinflip)
+
+```go
+flip := &forge.Script{
+    Name:    "flip-coin",
+    Image:   "python:3.11-alpine",
+    Command: []string{"python"},
+    Source:  `import random; print("heads" if random.randint(0,1) == 0 else "tails")`,
+}
+
+heads := &forge.Container{
+    Name: "heads", Image: "alpine:3.18",
+    Command: []string{"echo"}, Args: []string{"it was heads"},
+}
+
+tails := &forge.Container{
+    Name: "tails", Image: "alpine:3.18",
+    Command: []string{"echo"}, Args: []string{"it was tails"},
+}
+
+dag := &forge.DAG{Name: "coinflip"}
+flipTask := &forge.Task{Name: "flip", Template: "flip-coin"}
+headsTask := &forge.Task{Name: "heads", Template: "heads", When: `{{tasks.flip.outputs.result}} == "heads"`}
+tailsTask := &forge.Task{Name: "tails", Template: "tails", When: `{{tasks.flip.outputs.result}} == "tails"`}
+
+flipTask.Then(headsTask)
+flipTask.Then(tailsTask)
+dag.AddTasks(flipTask, headsTask, tailsTask)
+```
+
+### REST Client
+
+Submit, list, and lint workflows against a running Argo server:
+
+```go
+import "github.com/getloopscale/forge/client"
+
+svc := client.NewWorkflowsService(
+    "https://argo.example.com",
+    "my-token",
+    "default",
+)
+
+// Submit a workflow
+result, err := svc.CreateWorkflow(ctx, w)
+
+// List workflows
+workflows, err := svc.ListWorkflows(ctx, nil)
+
+// Lint before submitting
+linted, err := svc.LintWorkflow(ctx, w)
+```
+
+### Expression Builder
+
+Build Argo expressions with type safety instead of raw strings:
+
+```go
+import "github.com/getloopscale/forge/expr"
+
+// Reference task outputs
+ref := expr.Tasks("my-task").Attr("outputs.result")
+fmt.Println(ref.Tmpl()) // {{tasks.my-task.outputs.result}}
+
+// Build conditionals
+cond := expr.Steps("validate").Attr("outputs.result").Eq(expr.C("success"))
+```
+
 ## Features
 
 ### Template Types
@@ -72,7 +206,7 @@ spec:
 | Type | Description |
 |------|-------------|
 | `Container` | Docker container execution |
-| `Script` | Inline script (Python, Bash, etc.) |
+| `Script` | Inline scripts (Python, Bash, etc.) |
 | `DAG` | Directed acyclic graph with `Task` nodes |
 | `Steps` | Sequential/parallel step groups |
 | `ResourceTemplate` | Kubernetes resource create/apply |
@@ -94,142 +228,58 @@ spec:
 - **Artifacts** — S3, GCS, HTTP, Git, Raw, Azure, OSS, HDFS
 - **Environment variables** — Literals, Secrets, ConfigMaps
 
-### Additional Capabilities
+### And More
 
 - Retry strategies with backoff
 - Timeouts and active deadlines
 - Resource requests/limits
 - Node selectors and tolerations
 - Volume mounting (EmptyDir, Secret, ConfigMap, PVC, etc.)
-- Parallelism limits
-- TTL strategies
+- Synchronization (mutex, semaphore)
+- Lifecycle hooks and memoization
+- Parallelism limits and TTL strategies
 - Metrics and gauges
 - OnExit handlers
-
-## Examples
-
-### Diamond DAG
-
-```go
-echoTpl := &forge.Container{
-    Name:    "echo",
-    Image:   "alpine:3.18",
-    Command: []string{"echo"},
-    Args:    []string{forge.InputParam("msg")},
-    Inputs:  []forge.Parameter{{Name: "msg"}},
-}
-
-dag := &forge.DAG{Name: "diamond"}
-
-A := &forge.Task{Name: "A", Template: "echo", Arguments: []forge.Parameter{{Name: "msg", Value: ptr("Task A")}}}
-B := &forge.Task{Name: "B", Template: "echo", Arguments: []forge.Parameter{{Name: "msg", Value: ptr("Task B")}}}
-C := &forge.Task{Name: "C", Template: "echo", Arguments: []forge.Parameter{{Name: "msg", Value: ptr("Task C")}}}
-D := &forge.Task{Name: "D", Template: "echo", Arguments: []forge.Parameter{{Name: "msg", Value: ptr("Task D")}}}
-
-A.Then(B)
-A.Then(C)
-B.Then(D)
-C.Then(D)
-dag.AddTasks(A, B, C, D)
-
-w := &forge.Workflow{
-    GenerateName: "diamond-",
-    Entrypoint:   "diamond",
-    Templates:    []forge.Templatable{echoTpl, dag},
-}
-
-yaml, _ := w.ToYAML()
-```
-
-### Script with Conditionals (Coinflip)
-
-```go
-flip := &forge.Script{
-    Name:    "flip-coin",
-    Image:   "python:3.11-alpine",
-    Command: []string{"python"},
-    Source:  `import random; print("heads" if random.randint(0,1) == 0 else "tails")`,
-}
-
-heads := &forge.Container{
-    Name:    "heads",
-    Image:   "alpine:3.18",
-    Command: []string{"echo"},
-    Args:    []string{"it was heads"},
-}
-
-tails := &forge.Container{
-    Name:    "tails",
-    Image:   "alpine:3.18",
-    Command: []string{"echo"},
-    Args:    []string{"it was tails"},
-}
-
-dag := &forge.DAG{Name: "coinflip"}
-flipTask := &forge.Task{Name: "flip", Template: "flip-coin"}
-headsTask := &forge.Task{Name: "heads", Template: "heads", When: `{{tasks.flip.outputs.result}} == "heads"`}
-tailsTask := &forge.Task{Name: "tails", Template: "tails", When: `{{tasks.flip.outputs.result}} == "tails"`}
-
-flipTask.Then(headsTask)
-flipTask.Then(tailsTask)
-dag.AddTasks(flipTask, headsTask, tailsTask)
-
-w := &forge.Workflow{
-    GenerateName: "coinflip-",
-    Entrypoint:   "coinflip",
-    Templates:    []forge.Templatable{flip, heads, tails, dag},
-}
-```
-
-### REST Client
-
-```go
-import "github.com/getloopscale/loop-runtime/forge/client"
-
-svc := client.NewWorkflowsService(
-    "https://argo.example.com",
-    "my-token",
-    "default",
-)
-
-// Submit a workflow
-result, err := svc.CreateWorkflow(ctx, w)
-
-// List workflows
-workflows, err := svc.ListWorkflows(ctx, nil)
-
-// Lint before submitting
-linted, err := svc.LintWorkflow(ctx, w)
-```
-
-### Expression Builder
-
-```go
-import "github.com/getloopscale/loop-runtime/forge/expr"
-
-// Reference task outputs
-ref := expr.Tasks("my-task").Attr("outputs.result")
-fmt.Println(ref.Tmpl()) // {{tasks.my-task.outputs.result}}
-
-// Build conditionals
-cond := expr.Steps("validate").Attr("outputs.result").Eq(expr.C("success"))
-```
+- Pod and container security contexts
+- Artifact garbage collection
 
 ## Packages
 
 | Package | Description |
 |---------|-------------|
-| `forge` | Builder API — main types and fluent constructors |
-| `forge/model` | Serializable types — wire format matching Argo Workflows API schema |
-| `forge/expr` | Expression DSL for conditionals and parameter references |
-| `forge/client` | REST client for the Argo Workflows API |
+| `loopscale-forge` | Core builder API — main types and fluent constructors |
+| `loopscale-forge/model` | Serializable types matching the Argo Workflows API schema |
+| `loopscale-forge/expr` | Expression DSL for conditionals and parameter references |
+| `loopscale-forge/client` | REST client for the Argo Workflows API |
+| `loopscale-forge/serialize` | YAML/JSON serialization and file I/O helpers |
+| `loopscale-forge/validate` | Resource unit validation (binary/decimal units) |
+| `loopscale-forge/config` | Global configuration and hook management |
 
 ## Running Tests
 
 ```bash
 go test ./...
+
+# With race detection
+go test -race ./...
+
+# Update golden files after intentional changes
+go test ./... -update-golden
 ```
+
+## Contributing
+
+Contributions are welcome! Here's how to get started:
+
+1. **Fork** the repository
+2. **Create a branch** from `develop` (`git checkout -b feat/my-feature develop`)
+3. **Write tests first** — we follow TDD strictly
+4. **Make your changes** and ensure all tests pass (`go test -race ./...`)
+5. **Lint** your code (`golangci-lint run`)
+6. **Open a Pull Request** against `develop`
+
+Please keep PRs focused — one feature or fix per PR.
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[MIT License](LICENSE) — use it however you want.
