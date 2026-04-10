@@ -1,4 +1,10 @@
 <p align="center">
+  <a href="https://getloopscale.com">
+    <img src="https://getloopscale.com/logo.png" alt="LoopScale" height="80" />
+  </a>
+</p>
+
+<p align="center">
   <strong>Forge</strong><br>
   <em>Build Argo Workflows in Go. No YAML required.</em>
 </p>
