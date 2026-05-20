@@ -13,7 +13,7 @@
   <a href="https://github.com/getloopscale/forge/actions/workflows/ci.yml"><img src="https://github.com/getloopscale/forge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pkg.go.dev/github.com/getloopscale/forge"><img src="https://pkg.go.dev/badge/github.com/getloopscale/forge.svg" alt="Go Reference"></a>
   <a href="https://goreportcard.com/report/github.com/getloopscale/forge"><img src="https://goreportcard.com/badge/github.com/getloopscale/forge" alt="Go Report Card"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
   <a href="https://github.com/getloopscale/forge/releases"><img src="https://img.shields.io/github/v/release/getloopscale/forge?include_prereleases&sort=semver" alt="Release"></a>
 </p>
 
@@ -288,4 +288,10 @@ Please keep PRs focused — one feature or fix per PR.
 
 ## License
 
-[MIT License](LICENSE) — use it however you want.
+[Apache License 2.0](LICENSE)
+
+## Community
+
+- Discord: https://discord.getloopscale.com/
+- X: https://x.com/getloopscale
+- LinkedIn: https://linkedin.com/company/getloopscale
