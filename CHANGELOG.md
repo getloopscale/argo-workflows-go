@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
-- License standardized to **Apache-2.0** (was MIT). Aligns all getloopscale open-core pillars under a single license — see root `CLAUDE.md` strategic review of 2026-05-14.
+- License standardized to **Apache-2.0** (was MIT). Aligns all LoopScale open-core pillars under a single license — see root `CLAUDE.md` strategic review of 2026-05-14.
 
 ## [0.3.0] - 2026-04-13
 
