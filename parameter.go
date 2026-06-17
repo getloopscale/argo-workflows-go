@@ -2,9 +2,16 @@ package forge
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/getloopscale/forge/model"
 )
+
+// strconvFormatFloat is a thin wrapper to keep the float→string conversion
+// readable inside the Backoff.Factor type switch.
+func strconvFormatFloat(f float64) string {
+	return strconv.FormatFloat(f, 'g', -1, 64)
+}
 
 // Parameter represents a workflow parameter with name, value, default, and enum.
 type Parameter struct {
@@ -90,11 +97,58 @@ func (p Parameter) AsOutput() (model.ParameterModel, error) {
 // --- Retry ---
 
 // RetryStrategy configures retry behavior for templates.
+//
+// For the common "retry-on-failure with exponential backoff + skip-OOM"
+// pattern used by build pipelines, prefer the factory [NewRetryOnFailure]
+// over a struct literal — it sets the standard fields and the
+// `asInt(lastRetry.exitCode) != 137` skip-OOM expression in one call.
 type RetryStrategy struct {
 	Limit       *int
 	RetryPolicy RetryPolicy
 	Backoff     *Backoff
 	Expression  string
+}
+
+// NewRetryOnFailure returns a RetryStrategy preconfigured for the
+// common build-pipeline retry pattern:
+//
+//   - RetryPolicy = OnFailure (retries failed pods, not Errored ones)
+//   - Backoff with exponential parameters (initial, factor, max)
+//   - Expression skips retry on exit code 137 (SIGKILL via OOM) —
+//     retrying an OOM-killed pod with the same memory limits will
+//     fail identically, so wasting cluster cycles is pointless.
+//
+// Parameters mirror Argo Workflows' retryStrategy.backoff shape:
+//
+//	limit       — maximum number of retries (typically 2 or 3).
+//	initial     — first backoff sleep, e.g. "10s".
+//	factor      — multiplier per attempt, e.g. "2" (becomes 10s → 20s → 40s).
+//	maxDuration — cap on total backoff, e.g. "120s".
+//
+// Example:
+//
+//	&forge.Container{
+//		Name:          "build",
+//		Image:         "buildkit:v0.18",
+//		RetryStrategy: forge.NewRetryOnFailure(2, "10s", "2", "120s"),
+//	}
+//
+// Consumers that need a different policy (Always / OnError /
+// OnTransientError) or a different skip expression should construct
+// a [RetryStrategy] struct literal directly.
+func NewRetryOnFailure(limit int, initial, factor, maxDuration string) *RetryStrategy {
+	return &RetryStrategy{
+		Limit:       Ptr(limit),
+		RetryPolicy: RetryPolicy("OnFailure"),
+		Backoff: &Backoff{
+			Duration:    initial,
+			Factor:      factor,
+			MaxDuration: maxDuration,
+		},
+		// Exit code 137 = SIGKILL via OOM. Retrying with same memory
+		// limits is guaranteed to fail again — skip it.
+		Expression: `asInt(lastRetry.exitCode) != 137`,
+	}
 }
 
 // Build converts RetryStrategy to its serializable model.
@@ -106,11 +160,24 @@ func (r RetryStrategy) Build() model.RetryStrategyModel {
 	var backoff *model.Backoff
 	if r.Backoff != nil {
 		b := *r.Backoff
-		// Normalize factor to string for Argo compatibility
-		if factor, ok := b.Factor.(*int); ok && factor != nil {
-			b.Factor = fmt.Sprintf("%d", *factor)
-		} else if factor, ok := b.Factor.(int); ok {
+		// Normalize factor to string for Argo compatibility.
+		// Argo accepts int (most common) or "1.5"-style strings. We accept
+		// int / *int / float64 / *float64 (T3.11 / code-p4-backoff-factor-partial-normalization)
+		// and emit a string. Other types pass through unchanged (existing
+		// "string" callers continue to work).
+		switch factor := b.Factor.(type) {
+		case *int:
+			if factor != nil {
+				b.Factor = fmt.Sprintf("%d", *factor)
+			}
+		case int:
 			b.Factor = fmt.Sprintf("%d", factor)
+		case *float64:
+			if factor != nil {
+				b.Factor = strconvFormatFloat(*factor)
+			}
+		case float64:
+			b.Factor = strconvFormatFloat(factor)
 		}
 		backoff = &b
 	}
