@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getloopscale/forge/expr"
-	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/argo-workflows-go/expr"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
 // === BUILDERS ===

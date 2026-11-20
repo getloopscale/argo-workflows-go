@@ -14,10 +14,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	forge "github.com/getloopscale/forge"
-	"github.com/getloopscale/forge/client"
-	"github.com/getloopscale/forge/config"
-	"github.com/getloopscale/forge/expr"
+	forge "github.com/getloopscale/argo-workflows-go"
+	"github.com/getloopscale/argo-workflows-go/client"
+	"github.com/getloopscale/argo-workflows-go/config"
+	"github.com/getloopscale/argo-workflows-go/expr"
 )
 
 // resetGlobalConfig is a local wrapper around config.ResetGlobalConfigForTest

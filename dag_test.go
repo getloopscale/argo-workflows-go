@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
 func TestTaskThen(t *testing.T) {
