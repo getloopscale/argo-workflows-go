@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
 // Coverage backfill for client (T7.6 round 2):

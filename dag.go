@@ -3,7 +3,7 @@ package forge
 import (
 	"fmt"
 
-	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
 // Operator defines how task dependencies are combined.

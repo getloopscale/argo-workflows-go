@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
 // T8.2 — Composable hook system tests.

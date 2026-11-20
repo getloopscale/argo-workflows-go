@@ -21,7 +21,7 @@ package config
 import (
 	"fmt"
 
-	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
 // NamedHookID is an opaque handle returned by RegisterNamedXxxHook
