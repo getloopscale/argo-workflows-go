@@ -3,9 +3,9 @@ package forge
 import (
 	"fmt"
 
-	"github.com/getloopscale/forge/config"
-	"github.com/getloopscale/forge/model"
-	"github.com/getloopscale/forge/serialize"
+	"github.com/getloopscale/argo-workflows-go/config"
+	"github.com/getloopscale/argo-workflows-go/model"
+	"github.com/getloopscale/argo-workflows-go/serialize"
 )
 
 const (

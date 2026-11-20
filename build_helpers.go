@@ -3,10 +3,10 @@ package forge
 import (
 	"fmt"
 
-	"github.com/getloopscale/forge/config"
-	"github.com/getloopscale/forge/expr"
-	"github.com/getloopscale/forge/model"
-	"github.com/getloopscale/forge/validate"
+	"github.com/getloopscale/argo-workflows-go/config"
+	"github.com/getloopscale/argo-workflows-go/expr"
+	"github.com/getloopscale/argo-workflows-go/model"
+	"github.com/getloopscale/argo-workflows-go/validate"
 )
 
 // T4.2 — split from helpers.go per SRP. Contains:

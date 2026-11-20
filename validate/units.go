@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
 var (

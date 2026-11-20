@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getloopscale/forge/config"
-	"github.com/getloopscale/forge/model"
+	"github.com/getloopscale/argo-workflows-go/config"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
 // T3.3 — Template/TemplateRef/Inline mutual exclusion (code-p4-template-ref-mutual-exclusion).

@@ -9,9 +9,9 @@ import (
 
 	"sigs.k8s.io/yaml"
 
-	"github.com/getloopscale/forge/expr"
-	"github.com/getloopscale/forge/model"
-	"github.com/getloopscale/forge/serialize"
+	"github.com/getloopscale/argo-workflows-go/expr"
+	"github.com/getloopscale/argo-workflows-go/model"
+	"github.com/getloopscale/argo-workflows-go/serialize"
 )
 
 func TestRoundTripYAML(t *testing.T) {

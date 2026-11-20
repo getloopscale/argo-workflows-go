@@ -7,23 +7,23 @@ import (
 	"strings"
 	"testing"
 
-	forge "github.com/getloopscale/forge"
-	"github.com/getloopscale/forge/model"
+	forge "github.com/getloopscale/argo-workflows-go"
+	"github.com/getloopscale/argo-workflows-go/model"
 )
 
-// TestLoopScaleShape_OnExitFiresAfterSuccess proves that OnExit DAGs run
-// after the main entrypoint completes — LoopScale uses this for cleanup +
+// TestLoopZeroShape_OnExitFiresAfterSuccess proves that OnExit DAGs run
+// after the main entrypoint completes — LoopZero uses this for cleanup +
 // status notifications.
 //
-// LoopScale's pattern (workflow_builder.go ~L296):
+// LoopZero's pattern (workflow_builder.go ~L296):
 //
 //	wf.Entrypoint = "main"
 //	wf.OnExit     = "cleanup"
 //	Templates contain both DAGs.
 //
-// If the OnExit handler regresses, every LoopScale build leaks pods + never
+// If the OnExit handler regresses, every LoopZero build leaks pods + never
 // signals completion to the reconcile loop.
-func TestLoopScaleShape_OnExitFiresAfterSuccess(t *testing.T) {
+func TestLoopZeroShape_OnExitFiresAfterSuccess(t *testing.T) {
 	wfName := uniqueName("onexit-ok")
 	cleanupWorkflow(t, wfName)
 
@@ -74,9 +74,9 @@ func TestLoopScaleShape_OnExitFiresAfterSuccess(t *testing.T) {
 	}
 }
 
-// TestLoopScaleShape_StatusOutputsExtractable mirrors LoopScale's
+// TestLoopZeroShape_StatusOutputsExtractable mirrors LoopZero's
 // extractStepOutputs (api/internal/argo/workflow_submitter.go ~L282).
-// LoopScale reads outputs at:
+// LoopZero reads outputs at:
 //
 //	status.nodes[<nodeId>].outputs.parameters[]
 //
@@ -91,15 +91,15 @@ func TestLoopScaleShape_OnExitFiresAfterSuccess(t *testing.T) {
 //  3. Reads the workflow back AFTER Succeeded and walks status.nodes[*]
 //     EXACTLY as extractStepOutputs does
 //  4. Asserts the displayName-keyed output map has the expected value
-func TestLoopScaleShape_StatusOutputsExtractable(t *testing.T) {
+func TestLoopZeroShape_StatusOutputsExtractable(t *testing.T) {
 	wfName := uniqueName("outputs")
 	cleanupWorkflow(t, wfName)
 
-	const expectedValue = "loopscale-output-marker-42"
+	const expectedValue = "loopzero-output-marker-42"
 
-	// LoopScale wraps every step in a DAG so node displayName == task name
+	// LoopZero wraps every step in a DAG so node displayName == task name
 	// (single-template workflows name the node after the workflow itself,
-	// which is not how LoopScale consumes outputs). Mirror the LoopScale pattern.
+	// which is not how LoopZero consumes outputs). Mirror the LoopZero pattern.
 	w := &forge.Workflow{
 		Name:       wfName,
 		Entrypoint: "main",
@@ -135,9 +135,9 @@ func TestLoopScaleShape_StatusOutputsExtractable(t *testing.T) {
 	}
 	final := waitWorkflowSucceeded(t, wfName, defaultWaitTimeout)
 
-	// --- Mirror LoopScale's extractStepOutputs walk ---
-	// We use the REST client's typed Status here; LoopScale uses dynamic
-	// client + ParseWorkflowStatusFromUnstructured. LoopScale-4 covers the
+	// --- Mirror LoopZero's extractStepOutputs walk ---
+	// We use the REST client's typed Status here; LoopZero uses dynamic
+	// client + ParseWorkflowStatusFromUnstructured. LoopZero-4 covers the
 	// dynamic-client path; here we prove the OUTPUT WALK works regardless.
 	if final.Status == nil || final.Status.Nodes == nil {
 		t.Fatalf("Status.Nodes is empty — controller did not record per-node status\n%s",
