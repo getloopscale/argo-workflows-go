@@ -13,7 +13,7 @@
   <a href="https://github.com/getloopscale/argo-workflows-go/actions/workflows/ci.yml"><img src="https://github.com/getloopscale/argo-workflows-go/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pkg.go.dev/github.com/getloopscale/argo-workflows-go"><img src="https://pkg.go.dev/badge/github.com/getloopscale/argo-workflows-go.svg" alt="Go Reference"></a>
   <a href="https://goreportcard.com/report/github.com/getloopscale/argo-workflows-go"><img src="https://goreportcard.com/badge/github.com/getloopscale/argo-workflows-go" alt="Go Report Card"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-proprietary-blue.svg" alt="License: proprietary"></a>
   <a href="https://github.com/getloopscale/argo-workflows-go/releases"><img src="https://img.shields.io/github/v/release/getloopscale/loopzero-forge?include_prereleases&sort=semver" alt="Release"></a>
 </p>
 
@@ -341,7 +341,7 @@ Please keep PRs focused — one feature or fix per PR.
 
 ## License
 
-[Apache License 2.0](LICENSE)
+Proprietary. All rights reserved. See [LICENSE](./LICENSE).
 
 ## Community
 
