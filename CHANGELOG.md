@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The LoopScale proprietary license replaces the Apache-2.0 license. Versions already published keep the license they shipped with. (#38)
 ## [0.8.0] - 2026-11-20
 
 ### Changed
