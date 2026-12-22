@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-22
+
+### Changed
+
+- The LoopScale proprietary license replaces the Apache-2.0 license. Versions already published keep the license they shipped with. (#38)
+- The minimum Go version is now 1.26.12, up from 1.26.11. Go 1.26.11 carries five standard library advisories in `net/http`, `net/http/httputil` and `mime/multipart` (GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052), all fixed in 1.26.12. (#42)
+
+### Fixed
+
+- The `v0.8.0` tag on GitHub no longer matches the checksum that sum.golang.org recorded for it, because the license change rewrote the history and moved the tags. A build that fetches the module straight from GitHub stops with `checksum mismatch`. Upgrade to `v0.8.1`, which matches the checksum database. The older tags stay where they are. (#40)
+
 ## [0.8.0] - 2026-11-20
 
 ### Changed

@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="https://loopzero.example">
-    <img src="https://loopzero.example/logo.png" alt="LoopZero" height="80" />
+  <a href="https://getloopscale.com">
+    <img src="https://getloopscale.com/logo.png" alt="LoopZero" height="80" />
   </a>
 </p>
 
@@ -39,7 +39,7 @@ Define workflows as Go structs, get compile-time safety, and let Forge handle th
 go get github.com/getloopscale/argo-workflows-go
 ```
 
-Requires **Go 1.26.11+**.
+Requires **Go 1.26.12+**.
 
 ## Quick Start
 
@@ -345,6 +345,6 @@ Proprietary. All rights reserved. See [LICENSE](./LICENSE).
 
 ## Community
 
-- Discord: https://discord.loopzero.example/
+- Discord: https://discord.getloopscale.com/
 - X: https://x.com/getloopscale
 - LinkedIn: https://linkedin.com/company/getloopscale
