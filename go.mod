@@ -1,10 +1,10 @@
 module github.com/getloopscale/argo-workflows-go
 
-// govulncheck (2026-11-06) reports 10 stdlib CVEs reachable from loopzero-forge's
-// call graph on Go 1.25.14, the last 1.25 release. None is fixed on the 1.25
-// line; the highest fixed-in version is 1.26.11 (net/http GO-2026-6859).
-// Require 1.26.11 to close them.
-go 1.26.11
+// The minimum Go version is the first release that fixes every stdlib advisory
+// the CI scanners report against it. Go 1.26.11 carries GO-2026-7037,
+// GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 (net/http,
+// net/http/httputil and mime/multipart), all fixed in 1.26.12.
+go 1.26.12
 
 require sigs.k8s.io/yaml v1.6.0
 
