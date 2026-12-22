@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The LoopScale proprietary license replaces the Apache-2.0 license. Versions already published keep the license they shipped with. (#38)
+- The minimum Go version is now 1.26.12, up from 1.26.11. Go 1.26.11 carries five standard library advisories in `net/http`, `net/http/httputil` and `mime/multipart` (GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052), all fixed in 1.26.12. (#42)
 
 ### Fixed
 
